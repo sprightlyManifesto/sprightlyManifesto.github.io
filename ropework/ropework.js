@@ -1,5 +1,5 @@
 // The words for each knot. The drawings are in knots.js, extras.js and splices.js, under the same id.
-// "group" starts a new block on the page.
+// "group" starts a new block on the page. "noFid" says that the fids have been left out of the drawing.
 const ROPEWORK = [
   {group: "Knots for Stages 1 to 4", id: "eight", title: "Figure of eight", use: "Stops a rope running out", stages: [1],
     notes: ["A stopper knot.", "Use it at the end of a sheet so the rope cannot run out through the fairlead."],
@@ -40,17 +40,27 @@ const ROPEWORK = [
   {id: "back", title: "Back splice", use: "Stops a three-strand end fraying",
     notes: ["Start with a crown knot, then tuck the strands back down the rope.", "The tucks are the same as in an eye splice: over one, under one.", "It makes the end fatter. If the end has to run through a block, use a whipping instead."],
     ask: ["What does the crown knot do?", "It turns the three strands round so they point back down the rope."]},
-  {id: "deadeye", title: "Deadeye splice", use: "Fixes a deadeye in three-strand rope",
-    notes: ["A deadeye is a wooden block with three holes, used to tighten the rigging on traditional boats.", "It is an eye splice made tight round the deadeye, so the rope sits in its groove.", "Bind the neck first. That keeps the rope tight while you tuck."]},
-  {id: "brummel2", title: "Brummel lock: both ends free", use: "A locked eye in Dyneema",
+  {id: "whip", title: "Whipping", use: "Stops a rope end fraying with twine",
+    notes: ["Twine wound tightly round the end of a rope, so the strands can’t untwist.", "It hardly makes the rope any thicker, so the end still runs through a block.", "Make it about five strands long.", "Every turn must be tight, and touch the one before it.", "Leave a little rope showing past the whipping, so it can’t slide off the end."],
+    ask: ["When is a whipping better than a back splice?", "When the end of the rope has to run through a block or a fairlead."]},
+  {id: "deadeye", title: "Deadeye splice", use: "Makes an endless loop of rope",
+    notes: ["It joins the two ends of one piece of rope to make a loop.", "It is like two back splices running away from each other: each end is tucked into the other.", "Push the ends tight together before you tuck. A gap in the middle is a weak point.", "Do the same number of rounds on both sides."],
+    ask: ["How is it different from an eye splice?", "An eye splice tucks one end into the side of the rope. Here two ends meet, and each is tucked into the other."]},
+  {id: "fid", title: "Using a fid", use: "Threads and buries a hollow rope",
+    notes: ["For hollow braided rope, such as Dyneema.", "Use a fid that matches the rope: about 20 times as long as the rope is thick. If it is too fat it drags the strands out of place.", "Go between the strands, never through one.", "Keep the rope slack and bunched up while you bury. A tight rope closes on the fid.", "No hollow fid? A loop of thin wire pulls the tail through in the same way."],
+    ask: ["Why bunch the rope up?", "Pushing it together makes it fatter, so the hollow middle opens and the fid slides easily."]},
+  {id: "brummel2", noFid: true, title: "Brummel lock: both ends free", use: "A locked eye in Dyneema",
     notes: ["For hollow braided Dyneema, when you can reach both ends of the rope.", "Each part goes through the other, once each.", "The lock only stops the splice slipping. The long buried tail carries the load.", "Bury about 72 times the thickness of the rope: 36 cm for 5 mm rope. Too long is better than too short.", "Always taper the tail. A sudden step makes a weak point."],
     ask: ["Which part takes the load?", "The buried tail. The rope squeezes it harder as the pull gets stronger."]},
-  {id: "brummel1", title: "Brummel lock: one end free", use: "The same lock when one end is fixed",
+  {id: "brummel1", noFid: true, title: "Brummel lock: one end free", use: "The same lock when one end is fixed",
     notes: ["For when the far end is already spliced, or fixed to something.", "Turn the hole in the tail inside out, then pass the eye through it.", "It finishes exactly the same as the version with both ends free.", "The eye has to fit through the hole, so it must be empty. Put on anything that can’t be opened, such as a ring, before you start."],
     ask: ["Why pass the eye through the tail?", "The far end of the rope is fixed, so it can’t be passed through."]},
-  {id: "shackle1", title: "Soft shackle: diamond knot", use: "A quick rope shackle in Dyneema",
+  {id: "deadeye2", noFid: true, title: "Dyneema deadeye", use: "An endless loop with a Brummel lock",
+    notes: ["For 12-strand hollow braided Dyneema.", "Cut the rope twice as long as the loop. Half of it makes the loop, and a quarter is buried from each end.", "Unbraiding one end lets you make the lock when there is no free end left to pass through.", "Four plaits of three use all 12 strands, and are much easier to braid than 12 at once.", "Taper both ends before you bury them."],
+    ask: ["Why split the strands into two sixes?", "So the other end passes through the middle of them. Each end then goes through the other, which makes the lock."]},
+  {id: "shackle1", noFid: true, title: "Soft shackle: diamond knot", use: "A quick rope shackle in Dyneema",
     notes: ["One leg is buried inside the other, and the tails stay on top of the knot.", "Make the eye only just big enough for the knot to squeeze through.", "Tighten the knot very hard before you use it. A loose one can slip.", "Leave about 25 mm of tail until it has been loaded, then trim to about 6 mm."]},
-  {id: "shackle2", title: "Soft shackle: button knot", use: "A stronger one, with buried tails",
+  {id: "shackle2", noFid: true, title: "Soft shackle: button knot", use: "A stronger one, with buried tails",
     notes: ["All four parts leave the knot on the same side, so the tails can be buried back in the legs.", "Bury each tail at least 10 times the thickness of the rope. 16 times is better.", "Taper the tails before you bury them.", "It takes more rope and more time than the diamond knot version."],
     ask: ["Why is it stronger?", "The tails help carry the load, because they are buried in the legs."]},
 ];
@@ -62,6 +72,9 @@ function h(tag, props, ...kids) {
   for (const k in props) k in e ? e[k] = props[k] : e.setAttribute(k, props[k]);
   e.append(...kids); return e;
 }
+
+// Three-strand rope is drawn on a canvas, which goes behind the rest of the picture
+const picture = (svg, sc) => sc.canvas ? h("div", {className: "pic"}, sc.canvas, svg) : svg;
 
 // An animation with its caption and controls
 function player(scene, label) {
@@ -91,7 +104,7 @@ function player(scene, label) {
   const speed = h("select", {"aria-label": "Speed"}, ...[[.5, "Slow"], [1, "Normal"], [1.5, "Fast"]].map(([v, l]) => h("option", {value: v, textContent: l, selected: v === 1})));
   speed.onchange = () => rate = +speed.value;
   setPlay(false); draw();
-  return h("div", {className: "stage"}, svg, cap, h("div", {className: "bar"}, play,
+  return h("div", {className: "stage"}, picture(svg, sc), cap, h("div", {className: "bar"}, play,
     h("button", {type: "button", textContent: "Back", "aria-label": "Previous step", onclick: step(-1)}),
     h("button", {type: "button", textContent: "Next", "aria-label": "Next step", onclick: step(1)}), scrub, speed));
 }
@@ -101,7 +114,7 @@ function thumb(scene) {
   const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, "aria-hidden": "true"}), sc = scene(svg);
   sc.draw(sc.still ?? sc.dur);
   svg.querySelectorAll("text").forEach(t => t.remove());
-  return svg;
+  return picture(svg, sc);
 }
 
 let cards;
@@ -113,7 +126,7 @@ ROPEWORK.forEach(k => {
   }
   cards.append(h("a", {href: "#" + k.id}, thumb(SCENES[k.id]), h("strong", {textContent: k.title}), h("span", {textContent: k.use})));
   const stages = k.stages && `In Stage${k.stages.length > 1 ? "s" : ""} ${k.stages.join(", ").replace(/, (\d)$/, " and $1")}`;
-  const notes = h("div", {className: "notes"}, ...(stages ? [h("p", {className: "stages", textContent: stages})] : []), h("h4", {textContent: "Remember"}), h("ul", {}, ...k.notes.map(s => h("li", {textContent: s}))));
+  const notes = h("div", {className: "notes"}, ...(stages ? [h("p", {className: "stages", textContent: stages})] : []), ...(k.noFid ? [h("p", {className: "stages"}, "For simplicity, the fids are not shown. See ", h("a", {href: "#fid", textContent: "Using a fid"}), ".")] : []), h("h4", {textContent: "Remember"}), h("ul", {}, ...k.notes.map(s => h("li", {textContent: s}))));
   if (k.ask) notes.append(h("details", {}, h("summary", {textContent: k.ask[0]}), h("p", {textContent: k.ask[1]})));
   notes.append(h("a", {className: "top", href: "#top", textContent: "Back to all knots"}));
   byId("knots").append(h("section", {className: "knot", id: k.id}, h("h3", {className: "name", textContent: k.title}), h("div", {className: "row"}, player(SCENES[k.id], k.title), notes)));
