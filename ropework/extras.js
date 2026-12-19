@@ -63,6 +63,36 @@ const FBSNUG = [...FBTURNS, ...FB.slice(20)];
 const FBHITCH = [...FBTURNS, ...flat([[258,170],[264,230],[238,278],[190,286],[154,267],[190,248],[222,256],[194,304],[150,330],[110,345]], 20)];
 const FBTIGHT = [...FBTURNS, ...flat([[238,166],[237,190],[222,210],[190,215],[172,208],[190,199],[207,201],[192,218],[160,231],[125,242]], 20)];
 
+// ---- Turk's head: three strands wide, with five bights on each edge, round a tiller. The rope goes three times round the
+// tiller while it zigzags five times from side to side, then follows its own path twice more.
+// a is how far along the zigzag a point is, in degrees: the rope is at an edge at 0 and 180, and crosses another part of
+// itself at 60, 120, 240 and 300. It starts, changes lane and stops at 60, where it is hidden under a crossing.
+const TURKSHEAD = (() => {
+  const WOOD = 46, R = 8, GAP = 2 * R + .5, A0 = 60, PASS = 1800, round = a => rad(a) * 3 / 5;
+  const end = t => A0 + kf([[1, 0], [6.5, 600], [7.5, 600], [13.5, 1200], [14.5, 1200], [24, PASS]], t) + kf([[26, 0], [37, PASS], [38, PASS], [49, 2 * PASS]], t);
+  const spin = t => round(end(t)) - .25 + kf([[57, 0], [66, 2 * Math.PI]], t); // the tiller turns, so the working end stays in front
+  const strands = t => {
+    const tight = kf([[50, 0], [54.5, 1]], t), wide = lerp(80, 66, tight), out = lerp(74, 64, tight), high = lerp(10, 8.5, tight), mid = kf([[26, 0], [37, .5], [38, .5], [49, 1]], t), turn = spin(t), stop = end(t);
+    const put = (x, th, r) => [320 + x, 200 + r * Math.sin(th - turn), r * Math.cos(th - turn), R];
+    const spot = a => {
+      const q = rad(a), lane = (smooth((a - A0 - PASS + 18) / 36) + smooth((a - A0 - 2 * PASS + 18) / 36) - mid) * GAP;
+      const dx = -wide * Math.sin(q) * 5 / 3, l = Math.hypot(dx, out); // lanes lie side by side, square to the way the rope is going
+      return put(wide * Math.cos(q) - lane * out / l, round(a) + lane * dx / l / out, out - high * Math.tanh(1.7 * Math.sin(2 * q)) / .9);
+    };
+    const tail = lerp(150, 0, kf([[54.5, 0], [56, 1]], t)), first = [];
+    if (tail > 1) for (let i = 24; i > 0; i--) { const f = i / 24, [x0, y0, z0] = spot(A0), th = round(A0) - .28 * (1 - (1 - f) ** 3); first.push(put(wide / 2 + mid * GAP * .5 + tail * f, th, lerp(out - high, WOOD + R - 1, Math.min(1, f * 4)))); }
+    const passes = [BLUE, MAG, GREEN].map((c, k) => {
+      const from = A0 + k * PASS, to = Math.min(stop, from + PASS), p = k ? [] : first; if (to <= from) return {c, p: k ? [] : p};
+      for (let a = from; a < to; a += 6) p.push(spot(a)); p.push(spot(to)); return {c, p};
+    });
+    return [{c: "#c79a5b", p: [[100, 200, 0, WOOD], [560, 200, 0, WOOD]]}, ...passes];
+  };
+  return solid({dur: 67, still: 56.8, done: [56.2, 99], view: [[0, 330, 200, 1.45], [50, 330, 200, 1.45], [55, 320, 200, 1.7]], strands,
+    words: [[440, 85, "First time round", 2, 6.8, BLUE], [440, 85, "Second time round", 7.5, 13.8, BLUE], [440, 85, "Third time round", 14.5, 24.5, BLUE], [440, 85, "Follow the blue", 26, 37.5, MAG], [440, 85, "Follow it once more", 38, 49.5, GREEN]],
+    steps: [[0, "Leave a short end lying along the tiller. Wind the rope round, letting it zigzag from one side to the other."], [7, "Go round a second time. Each time you meet the first turn, go over it."], [14, "Third time round, weave. Go under the first turn, then over the second. Do that three times."], [24, "You are back at the start, and the pattern is complete: a plait of three, joined in a ring."],
+      [26, "Now follow the rope you have laid. Keep beside it on the same side all the way, going over where it goes over and under where it goes under."], [37.5, "Follow it once more, so there are three ropes side by side everywhere."], [49.5, "Tighten it slowly. Start at one end and work the slack along the rope, a little at a time, right through to the other end."], [54.5, "Cut off both ends where they are hidden under a crossing."], [56.5, "Finished: a plaited ring that grips the tiller."]]});
+})();
+
 const EXTRAS = {
   fisherman: rig({dur: 28, done: [23.8, 99], view: [[0, 203.5, 230, 1.13], [23.3, 203.5, 230, 1.13], [24.8, 202.7, 220, 1.47]],
     items: [{z: 0, html: RAIL}],
@@ -89,6 +119,7 @@ const EXTRAS = {
     ropes: [{w: 17, sub: 3, c: BLUE, c2: [3.3, MAG], even: [FIST_AT, FIST_AT + TRIP * 3], keys: [[0, fist(() => 1, 0)], [25, fist(() => 1, 0)], [26.3, fist(() => 1, 1)], [27.8, fist(() => 1, 2)], ...SLACK, [44, fist(() => SIZES[3], 2)]],
       go: [[0, .035], [7.5, .38], [8.5, .38], [15.5, .682], [16.5, .682], [24.2, 1]]}],
     steps: [[0, "Leave a short starting end sticking out. Wind three turns round your hand, side by side."], [8.5, "Hold those turns and wind three more across them, round the outside."], [16.5, "Now three last turns: over the second set, but inside the first set."], [24.8, "Tuck the starting end into the middle, where it will be hidden. You can put a small, light ball in there too, but you don’t have to."], [28.3, "Work the slack through: start at the hidden end and pull each turn snug in order, until the slack comes out along the long part."], [33.5, "Go round again from the hidden end. Each trip makes the knot smaller, so keep the turns side by side."], [38.5, "Once more, and pull the last of the slack out along the long part."], [44, "Finished: a tight, round ball with three neat strands on every face, and the starting end hidden inside."]]}),
+  turkshead: TURKSHEAD,
   viceversa: knot({dur: 24, pull: [[16.5, 0], [19.5, 1]], arrows: [[60, 125, 180], [130, 262, 180], [580, 125, 0], [510, 262, 0]], zoom: [320, 195, 1.6], tf: "",
     ropes: [{c: BLUE, go: [[0, .12], [4, .68], [12, .68], [15.5, 1]], p: VVB, tight: [...squash(VVB, 320, 195, .42, .42, 215).slice(0, -2), [222,208], [196,210]]}, {go: [[4, 0], [6, .2], [12, 1]], p: VVR, tight: [...squash(VVR, 320, 195, .42, .42, 215).slice(0, -2), [420,208], [446,210]]}],
     steps: [[0, "Make a loop in the first rope: bring the end round and back under its own long part."], [4, "Bring the second rope in through that loop, from the other side, and over the blue rope."], [7, "Take it round the blue rope and back over itself, to make a second loop."], [9.5, "Lead the end back out through the blue loop, beside its own long part."], [12, "Now pass the blue end out through the second loop, beside its own long part."], [16, "Tighten: pull all four ends, a little at a time, so both sides close evenly."], [20, "Finished: each rope makes a loop round both parts of the other. The two loops sit close together in the middle."]]}),
