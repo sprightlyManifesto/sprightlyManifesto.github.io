@@ -3,16 +3,21 @@
 // open a hole in its own weave for another rope to pass through, and swell where something is buried in it.
 //   ropes: [{keys: [[time, [[x, y, z], ...]], ...], go: [[time, 0..1], ...], c, w, weave, show, holes, fat}]
 //   c2: [point, colour] changes the colour part way along
+//   weave "lay" is three strands twisted together, drawn one by one. twist is the length of one full twist,
+//     and phase (0 to 1) turns the whole rope round.
+//     The strands stand 1 above and below the z of the rope, so another rope can thread between them.
+//   even: [from, to] between these times the keys run on at a steady speed, without easing in and out of each one
 //   items: [{z, html, show, at: [[time, x, y, turn, size], ...]}]   pulls: [[x, y, angle, from, to], ...]
 //   words: [[x, y, text, from, to, colour], ...]                    view: [[time, x, y, zoom], ...]
 const rad = d => d * Math.PI / 180;
 const at = (e, x, y, r = 0, s = 1) => e.setAttribute("transform", `translate(${x} ${y}) rotate(${r}) scale(${s})`);
 const mix = (A, B, f) => A.map((q, i) => q.map((v, k) => lerp(v, B[i][k], f)));
 // value of a list of keys whose values are arrays
-function keyed(keys, t) {
+function keyed(keys, t, even) {
   let i = 0; while (i < keys.length - 1 && t >= keys[i + 1][0]) i++;
   const a = keys[i], b = keys[i + 1];
-  return b ? [i, ease(clamp((t - a[0]) / (b[0] - a[0] || 1), 0, 1))] : [i, 0];
+  const f = b && clamp((t - a[0]) / (b[0] - a[0] || 1), 0, 1);
+  return b ? [i, even && a[0] >= even[0] && b[0] <= even[1] ? f : ease(f)] : [i, 0];
 }
 const nums = (keys, t) => { const [i, f] = keyed(keys, t), a = keys[i].slice(1); return f ? a.map((v, k) => lerp(v, keys[i + 1][k + 1], f)) : a; };
 
@@ -30,9 +35,9 @@ function rig(o) {
       }
       pts.push(P[P.length-1]); return pts;
     };
-    const part = (r, i, side) => {
+    const part = (r, i, side, c) => {
       const node = grp(layer, {"stroke-linejoin": "round", fill: "none"});
-      const b = {r, i, side, node, out: el("path", {stroke: INK}, node), col: el("path", {stroke: r.c2 && i >= r.c2[0] * r.sub ? r.c2[1] : r.c}, node), z: 0};
+      const b = {r, i, side, node, out: el("path", {stroke: INK}, node), col: el("path", {stroke: c ? c : r.c2 && i >= r.c2[0] * r.sub ? r.c2[1] : r.c}, node), z: 0};
       if (!side && r.weave !== "none") b.mark = el("path", {stroke: r.weave === "fleck" ? "#fff" : INK, "stroke-width": r.weave === "fleck" ? 3 : 1.4, opacity: r.weave === "fleck" ? .55 : .5}, node);
       bits.push(b); return b;
     };
@@ -40,19 +45,29 @@ function rig(o) {
       r.n = (r.keys[0][1].length - 1) * r.sub; r.bits = [];
       for (let i = 0; i < r.n; i++) {
         const at = i / r.sub, hole = r.holes.find(q => Math.abs(at - q.i) < q.half);
+        if (r.weave === "lay") { r.bits.push({lay: [0, 1, 2].map(k => part(r, i, 1, r.c[k]))}); continue; }
         r.bits.push({hole, main: part(r, i, 0), two: hole && [part(r, i, -1), part(r, i, 1)]});
       }
       r.tip = el("circle", {r: 5, fill: "#fff", stroke: INK, "stroke-width": 2}, g);
     });
     const f1 = p => p[0].toFixed(1) + " " + p[1].toFixed(1);
     const shape = (r, t) => {
-      const [k, f] = keyed(r.keys, t), gaps = r.holes.map(q => kf(q.gap, t)), add = r.fat ? kf(r.fat.add, t) : 0, key = [k, f, gaps, add].join();
+      const [k, f] = keyed(r.keys, t, r.even), gaps = r.holes.map(q => kf(q.gap, t)), add = r.fat ? kf(r.fat.add, t) : 0, key = [k, f, gaps, add].join();
       if (r.key === key) return false; r.key = key;
       const pts = sample(f ? mix(r.keys[k][1], r.keys[k + 1][1], f) : r.keys[k][1], r.sub), last = pts.length - 1;
       const nor = pts.map((p, i) => { const a = pts[Math.max(0, i-1)], b = pts[Math.min(last, i+1)], x = b[0]-a[0], y = b[1]-a[1], l = Math.hypot(x, y) || 1; return [-y/l, x/l]; });
       r.pts = pts;
       const len = [0]; for (let i = 1; i <= last; i++) len.push(len[i-1] + Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]));
-      const step = r.weave === "fleck" ? 24 : r.w * (r.weave === "lay" ? .42 : .4);
+      const step = r.weave === "fleck" ? 24 : r.w * (.4);
+      if (r.weave === "lay") {
+        const ang = (j, k) => 2 * Math.PI * (len[j] / r.twist + k / 3 + (r.phase || 0)), off = (j, k) => { const e = -r.w * .27 * Math.sin(ang(j, k)); return f1([pts[j][0] + nor[j][0]*e, pts[j][1] + nor[j][1]*e]); };
+        r.bits.forEach((b, i) => b.lay.forEach((m, k) => {
+          const d = "M" + [i-1, i, i+1, i+2].filter(j => j >= 0 && j <= last).map(j => off(j, k)).join("L");
+          m.on = true; m.z = (pts[i][2] + pts[i+1][2]) / 2 + Math.cos((ang(i, k) + ang(i + 1, k)) / 2);
+          m.out.setAttribute("d", d); m.col.setAttribute("d", d); m.out.setAttribute("stroke-width", r.w * .5); m.col.setAttribute("stroke-width", r.w * .5 - 3);
+        }));
+        return true;
+      }
       r.bits.forEach((b, i) => {
         const at = i / r.sub, w = r.w + (r.fat ? add * clamp(Math.min(at - r.fat.from, r.fat.to - at) * 2 + .5, 0, 1) : 0), z = (pts[i][2] + pts[i+1][2]) / 2;
         const ids = [i-1, i, i+1, i+2].filter(j => j >= 0 && j <= last), gap = b.hole ? gaps[r.holes.indexOf(b.hole)] : 0, open = gap > .4;
@@ -66,7 +81,7 @@ function rig(o) {
           for (const n of [i - 3, i]) if (n >= 0 && late(n) === i) for (let k = Math.ceil(len[n] / step); k * step < len[n+1]; k++) {
             const f = (k * step - len[n]) / (len[n+1] - len[n]), p = [lerp(pts[n][0], pts[n+1][0], f), lerp(pts[n][1], pts[n+1][1], f)], [nx, ny] = nor[n], h = w / 2 - 2, tx = ny, ty = -nx;
             const q = (u, a) => f1([p[0] + nx*h*u + tx*a, p[1] + ny*h*u + ty*a]);
-            d += r.weave === "fleck" ? `M${q(0, -4)}L${q(0, 4)}` : r.weave === "lay" ? `M${q(-1, -w*.24)}Q${q(-.2, -w*.14)} ${q(0, 0)}T${q(1, w*.24)}` : `M${q(-1, -w*.2)}L${q(0, w*.1)}L${q(1, -w*.2)}`;
+            d += r.weave === "fleck" ? `M${q(0, -4)}L${q(0, 4)}` : `M${q(-1, -w*.2)}L${q(0, w*.1)}L${q(1, -w*.2)}`;
           }
           m.mark.setAttribute("d", d || "M0 0");
         }
@@ -94,7 +109,7 @@ function rig(o) {
         moved = shape(r, t) || moved;
         const p = kf(r.go, t, false), a = r.show ? kf(r.show, t) : 1, upto = Math.round(p * r.n);
         const put = (b, on) => { b.node.setAttribute("display", on && b.on && a > 0 ? "" : "none"); b.node.setAttribute("opacity", a); };
-        r.bits.forEach((b, i) => { const on = i < upto; put(b.main, on); if (b.two) b.two.forEach(s => put(s, on)); });
+        r.bits.forEach((b, i) => { const on = i < upto; if (b.lay) { b.lay.forEach(s => put(s, on)); return; } put(b.main, on); if (b.two) b.two.forEach(s => put(s, on)); });
         const q = r.pts[upto]; set(r.tip, {cx: q[0], cy: q[1]}); vis(r.tip, p > 0 && p < .995 && !r.blunt ? a * (q[2] < 0 ? .3 : 1) : 0);
       });
       if (moved || !order) {

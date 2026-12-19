@@ -1,44 +1,50 @@
 // Splices. In three-strand rope the strands have different colours so you can follow them;
 // in braided rope the two colours are the two ends of one rope.
-const CREAM = "#eadbb8", STRANDS = [MAG, BLUE, GREEN], LANES = [184, 200, 216];
-
-// Where strand s runs after r full rounds of tucks: under one strand of the rope, over the next, and so on.
-function tucks(start, s, r, rounds = 3, from = 340) {
-  const y = LANES[s], x0 = from - (s - 1) * 7, out = [...start], leave = [-11, -3, 10][s];
-  for (let k = 0; k < rounds; k++) {
-    const x = x0 - k * 48;
-    if (k < r) out.push([x, y, 2], [x - 11, y, -1], [x - 23, y, -1], [x - 34, y, 3], [x - 42, y, 3]);
-    else { const base = x0 - r * 48 + 6; for (let j = 0; j < 5; j++) { const n = (k - r) * 5 + j + 1; out.push([base - n * 9, y + leave * n * .75, 4]); } }
-  }
-  const [lx, ly] = out[out.length - 1], n = r < rounds ? leave * .75 : leave;
-  return [...out, [lx - 12, ly + n, 4], [lx - 26, ly + n * 2, 4], [lx - 40, ly + n * 3, 4]];
+const CREAM = "#eadbb8", STRANDS = [MAG, BLUE, GREEN];
+const TWIST = 144, ROPE = {w: 44, c: ["#f3e8cb", "#e3cf9f", "#d3b87e"], weave: "lay", twist: TWIST, phase: 1 / 6, sub: 12};
+// The tucked strands wind round the rope the opposite way to its own twist, at the same pitch. So each one meets a
+// strand of the rope every sixth of a twist, and goes under one and over the next. The rope starts at x = -40, so they
+// meet at x = 24n - 40. first is where they all go under for the first time: two in front and one round the back.
+const AROUND = [180, 60, -60];
+function spiral(first, s, x) {
+  const a = rad(AROUND[s] + 360 * (first - x) / TWIST), over = -Math.cos(Math.PI * (x - first) / (TWIST / 6));
+  return [x, 200 - (12 + over * (over > 0 ? 4 * Math.max(0, Math.cos(a)) : 3)) * Math.sin(a), 2 + Math.cos(a) * (1 + 1.1 * over)];
 }
-const ORDER = [1, 0, 2];
-// times at which each strand makes each tuck
-function tuckKeys(s, lead, start, t0, gap) {
+// strand s after r full rounds of tucks: the lead, then the spiral, then the part still loose
+function tucks(start, s, r, first) {
+  const n = [0, 4, 12, 20][r], out = [...start], from = first + 12;
+  for (let i = 0; i < n; i++) out.push(spiral(first, s, from - 6 * i));
+  const x = from - 6 * n, a = rad(AROUND[s] + 360 * (first - x) / TWIST), [, y] = spiral(first, s, x);
+  const rise = r ? -4.5 * Math.sin(a) : [-4.2, -1.4, 4.5][s], z = r ? (Math.cos(a) > -.2 ? 4.5 : 0) : [0, 4.5, 0][s];
+  for (let i = 0; i < 28 - n; i++) out.push([x - 6.5 * i, y + rise * i, i ? z : lerp(z, 2, r ? .5 : 0)]);
+  return out;
+}
+const ORDER = [1, 0, 2]; // the middle strand is tucked first
+function tuckKeys(s, lead, start, t0, gap, first) {
   const n = ORDER.indexOf(s), keys = [...lead];
-  [0, 1, 2].forEach(r => { const a = r ? t0 + gap * 3 + (r - 1) * 3.4 + n * 1 : t0 + n * gap, d = r ? .95 : gap - .5; keys.push([a, tucks(start, s, r)], [a + d, tucks(start, s, r + 1)]); });
+  [0, 1, 2].forEach(r => { const a = r ? t0 + gap * 3 + (r - 1) * 3.4 + n : t0 + n * gap, d = r ? .95 : gap - .5; keys.push([a, tucks(start, s, r, first)], [a + d, tucks(start, s, r + 1, first)]); });
   return keys;
 }
 
 function eyeSplice(o) {
   const open = o.open, shut = o.shut, end = shut[shut.length - 1], oe = open[open.length - 1], T = 8.5;
-  const fan = s => Array.from({length: 20}, (_, j) => [oe[0] + 6 - j * 8, oe[1] + (s - 1) * (8 + j * 2.6), 4]);
-  return rig({dur: 30, finish: "Finished splice", done: [26, 99], view: [[0, 330, 180, 1], [7, 330, 190, 1], [8.5, 350, 195, 1.2], [23, 350, 195, 1.2], [25, 350, 195, 1.12]],
+  const fan = s => Array.from({length: 30}, (_, j) => [oe[0] + 6 - j * 6, oe[1] + (s - 1) * (8 + j * 1.8), s < 2 ? 4.5 : 0]);
+  const lead = s => [[end[0] + 6, end[1] + (s - 1) * 10, [3.2, 3.6, 0][s]], [lerp(end[0], 308, .4), lerp(end[1], 192, .6) + [-7, 3, 8][s], [3.6, 4, 0][s]]];
+  return rig({dur: 30, finish: "Finished splice", done: [26, 99], view: [[0, 330, 180, 1], [7, 330, 190, 1], [8.5, 357, 195, 1.24], [30, 357, 195, 1.24]],
     items: o.items, pulls: [[150, 250, 180, 15.2, 17.5]],
     words: [[110, 252, "Long part", .5, 8, "#6b5a2c"], [oe[0] - 120, oe[1] + 82, "Three strands", 2, 5]],
-    ropes: [{w: 44, c: CREAM, weave: "lay", keys: [[0, open], [4.5, open], [7, shut]]},
-      ...[0, 1, 2].map(s => ({w: 14, c: STRANDS[s], go: [[.5, 0], [3, 1], [22.5, 1], [24, .86]], blunt: true,
-        keys: tuckKeys(s, [[0, fan(s)], [4.5, fan(s)], [7, tucks([[end[0] + 6, end[1] + (s - 1) * 10, 1], [end[0] - 18, lerp(end[1], LANES[s], .6) + (s - 1) * 3, 4]], s, 0)]], [[end[0] + 6, end[1] + (s - 1) * 10, 1], [end[0] - 18, lerp(end[1], LANES[s], .6) + (s - 1) * 3, 4]], T, 2.2)}))],
+    ropes: [{...ROPE, keys: [[0, open], [4.5, open], [7, shut]].map(([t, P]) => [t, P.map(([x, y]) => [x, y, 2])])},
+      ...[0, 1, 2].map(s => ({w: 19, weave: "none", sub: 3, c: STRANDS[s], go: [[.5, 0], [3, 1], [22.5, 1], [24, .8]], blunt: true,
+        keys: tuckKeys(s, [[0, fan(s)], [4.5, fan(s)], [7, tucks(lead(s), s, 0, 296)]], lead(s), T, 2.2, 296)}))],
     steps: o.steps});
 }
-const TUCKING = [[8.5, "Tuck the middle strand under one strand of the long part, against the way the rope twists."], [10.7, "Tuck the next strand under the next strand along. It goes in where the first came out."], [12.9, "Turn the rope over. Tuck the last strand under the one strand that is left."], [15.1, "Pull all three up snug. That is one full round: each strand comes out in its own gap."], [17, "Go round again: over one strand, under the next. Do at least three full rounds, or five or more in slippery rope."], [22.5, "Trim the ends, not too close, and roll the splice under your foot to smooth it."]];
+const TUCKING = [[8.5, "Tuck the middle strand under one strand of the long part, against the way the rope twists."], [10.7, "Tuck the next strand under the next strand along. It goes in where the first came out."], [12.9, "Turn the rope over. Tuck the last strand under the one strand that is left."], [15.1, "Pull all three up snug. That is one full round: each strand comes out in its own gap."], [17, "Go round again: over one strand, under the next. The strands wind round the rope the opposite way to its own twist. Do at least three full rounds, or five or more in slippery rope."], [22.5, "Trim the ends, not too close, and roll the splice under your foot to smooth it."]];
 
 // ---- Back splice: a crown knot seen from the end of the rope, then the same tucks
 const polar = (r, a) => [320 + r * Math.cos(rad(a)), 200 + r * Math.sin(rad(a))];
 const crown = (s, k) => [[12, 0, 3], [58, 3, 3], [72, 32, 3], [62, 78, 2], [42, 116, 0], [46, 148, 0], [92, 172, 0], [150, 180, 0]].map(([r, a, z]) => [...polar(r < 150 ? r * k : 165, a + s * 120 - 90), z]);
 const splay = s => [0, 25, 50, 75, 100, 125, 150, 178].map((r, i) => [...polar(Math.max(12, r), s * 120 - 90), i ? 2 : 3]);
-const CROWNED = s => [[424, LANES[s] + (s - 1) * 2, 1], [446, LANES[(s + 1) % 3], 2], [438, LANES[s] - 4, 4], [404, LANES[s], 4], [372, LANES[s], 4]];
+const CROWNED = s => [[424, 184 + s * 16, 2], [444, 184 + (s + 1) % 3 * 16, [2.8, 3.2, 3][s]], [430, [184, 200, 208][s], [3.4, 4.2, 0][s]]];
 
 // ---- Braided rope
 const BRAID = {w: 24, weave: "braid"}, buried = (y, a, b) => `<path d="M${a} ${y}H${b}" stroke="#fff" stroke-width="5" stroke-dasharray="11 8" fill="none" opacity=".9"/>`;
@@ -79,11 +85,11 @@ const SPLICES = {
     steps: [[0, "A deadeye is a round wooden block with a groove for the rope. Untwist the end of the rope into three strands."], [4.5, "Bend the rope tightly round the groove, and bind it at the neck so the deadeye can’t turn or fall out."], ...TUCKING, [26, "Finished: the rope grips the deadeye all the way round, with the splice close up against it."]]}),
   back: rig({dur: 32, finish: "Finished splice", done: [28, 99], view: [[0, 320, 200, 1], [12, 320, 200, 1], [12.1, 330, 200, 1.35]],
     items: [{z: 0, html: `<circle cx="320" cy="200" r="40" fill="${CREAM}" stroke="${INK}" stroke-width="2"/>`, show: [[11.4, 1], [11.9, 0]]},
-      {z: 0, html: `<rect x="0" y="0" width="640" height="400" fill="#e6f1f3"/>`, show: [[11.9, 0], [12, 1]]}],
+      {z: -1, html: `<rect x="0" y="0" width="640" height="400" fill="#e6f1f3"/>`, show: [[11.9, 0], [12, 1]]}],
     words: [[320, 385, "Looking at the end of the rope", .3, 11]], pulls: [[120, 265, 180, 19, 21]],
     ropes: [...[0, 1, 2].map(s => ({w: 24, c: STRANDS[s], blunt: true, show: [[11.4, 1], [11.9, 0]], keys: [[0, splay(s)], [2 + s * 2, splay(s)], [3.8 + s * 2, crown(s, 1)], [8.5, crown(s, 1)], [10.5, crown(s, .62)]]})),
-      {w: 44, c: CREAM, weave: "lay", show: [[12, 0], [12.4, 1]], p: [[-40,200,0.1],[100,200,.1],[220,200,.1],[340,200,.1],[430,200,.1]]},
-      ...[0, 1, 2].map(s => ({w: 14, c: STRANDS[s], blunt: true, go: [[0, 1], [24.5, 1], [26, .88]], show: [[12, 0], [12.4, 1]], keys: tuckKeys(s, [[0, tucks(CROWNED(s), s, 0)]], CROWNED(s), 13, 2)}))],
+      {...ROPE, show: [[12, 0], [12.4, 1]], p: [-40, 100, 220, 340, 430].map(x => [x, 200, 2])},
+      ...[0, 1, 2].map(s => ({w: 19, weave: "none", sub: 3, c: STRANDS[s], blunt: true, go: [[0, 1], [24.5, 1], [26, .81]], show: [[12, 0], [12.4, 1]], keys: tuckKeys(s, [[0, tucks(CROWNED(s), s, 0, 392)]], CROWNED(s), 13, 2, 392)}))],
     steps: [[0, "Untwist the end into three strands. Tape each end. Look straight at the end of the rope."], [2, "Start a crown knot: fold the first strand across, past the next one."], [4, "Fold the second strand over the first."], [6, "Fold the third over the second, and through the loop the first one made."], [8.5, "Pull all three down evenly. The strands now point back down the rope."], [12.2, "From the side: tuck the middle strand over one strand of the rope and under the next."], [15, "Do the same with the other two, turning the rope as you go. That is one round."], [19, "Pull them snug, then tuck two more rounds: over one, under one."], [24.5, "Trim the ends, and roll the splice under your foot."], [28, "Finished: the end can’t fray. It is thicker than the rope, so check it still fits through your blocks."]]}),
   brummel2: rig({...brummelExtras(14), view: [[0, 320, 200, 1], [14, 320, 200, 1], [17, 320, 200, 1.08]],
     words: [[150, 330, "Long part (free end)", .5, 4.5, BLUE], [460, 108, "Tail", .5, 4.5, MAG]],
