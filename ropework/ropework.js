@@ -1,6 +1,7 @@
-// The words for each knot. The drawings are in knots.js, under the same id.
+// The words for each knot. The drawings are in knots.js, extras.js and splices.js, under the same id.
+// "group" starts a new block on the page.
 const ROPEWORK = [
-  {id: "eight", title: "Figure of eight", use: "Stops a rope running out", stages: [1],
+  {group: "Knots for Stages 1 to 4", id: "eight", title: "Figure of eight", use: "Stops a rope running out", stages: [1],
     notes: ["A stopper knot.", "Use it at the end of a sheet so the rope cannot run out through the fairlead."],
     ask: ["What kind of knot is a figure of eight?", "A stopper knot."]},
   {id: "cleat", title: "Cleating a halyard", use: "Holds a sail up", stages: [1],
@@ -20,7 +21,40 @@ const ROPEWORK = [
     notes: ["Joins two ropes, even if one is thicker.", "Make the bight in the thicker rope.", "Go round twice (a double sheet bend) for more grip."]},
   {id: "reefknot", title: "Reef knot", use: "Ties up a reefed sail", stages: [4],
     notes: ["Right over left and under, left over right and under.", "Use it to tie up a reefed sail or a parcel."]},
+  {group: "Useful extras", id: "fisherman", title: "Fisherman’s bend", use: "Ties a rope to an anchor",
+    notes: ["Also called an anchor hitch. It is a hitch, even though its name says bend.", "The first half hitch goes under both turns. That is what makes it stronger than a round turn and two half hitches.", "If it will stay tied for a long time, tape or tie the end down to the long part."],
+    ask: ["How is it different from a round turn and two half hitches?", "The first half hitch is tucked under the round turn."]},
+  {id: "highwayman", title: "Highwayman’s hitch", use: "Lets go with one tug",
+    notes: ["A slipped hitch: you can undo it from the boat by pulling the loose end.", "Only the long part can take a load. Pulling the loose end undoes it.", "It can shake loose, so use it for a short stop, not to leave a boat."],
+    ask: ["Which end undoes it?", "The loose end. It pulls out the last bight, and the rest falls apart."]},
+  {id: "sheepshank", title: "Sheepshank", use: "Shortens a rope without cutting it",
+    notes: ["Shortens a rope, or takes the strain off a worn patch.", "It falls apart when the rope goes slack, so keep a steady pull on it.", "It can slip in modern, slippery rope."],
+    ask: ["Where should a worn patch go?", "In the middle part, where it carries the least load."]},
+  {id: "monkeyfist", title: "Monkey’s fist", use: "Weights the end of a heaving line",
+    notes: ["Makes a ball on the end of a line, so the line is easier to throw.", "Three turns, three turns round those, then three turns through the middle.", "Fill it with something small and light, such as a soft ball or a knot.", "Leave plenty of rope: tightening it is slow, and each turn has to be worked round in order."]},
+  {id: "viceversa", title: "Vice versa", use: "Joins two slippery or stretchy ropes",
+    notes: ["A bend for wet, slippery or stretchy rope, where a sheet bend could slip.", "Each rope makes a loop round the other. The two halves match.", "Leave long ends, and tighten all four parts evenly."]},
+  {group: "Splicing", id: "eye", title: "Eye splice", use: "A permanent eye in three-strand rope",
+    notes: ["Always tuck against the twist of the rope: over one strand, under the next.", "After each round there should be one strand coming out of every gap.", "Use at least three full rounds in natural fibre rope, and five or more in slippery synthetic rope.", "For a neat taper, thin the strands before the last rounds."],
+    ask: ["How do you know the first round is right?", "There is one strand coming out of each gap, all at the same level."]},
+  {id: "back", title: "Back splice", use: "Stops a three-strand end fraying",
+    notes: ["Start with a crown knot, then tuck the strands back down the rope.", "The tucks are the same as in an eye splice: over one, under one.", "It makes the end fatter. If the end has to run through a block, use a whipping instead."],
+    ask: ["What does the crown knot do?", "It turns the three strands round so they point back down the rope."]},
+  {id: "deadeye", title: "Deadeye splice", use: "Fixes a deadeye in three-strand rope",
+    notes: ["A deadeye is a wooden block with three holes, used to tighten the rigging on traditional boats.", "It is an eye splice made tight round the deadeye, so the rope sits in its groove.", "Bind the neck first. That keeps the rope tight while you tuck."]},
+  {id: "brummel2", title: "Brummel lock: both ends free", use: "A locked eye in Dyneema",
+    notes: ["For hollow braided Dyneema, when you can reach both ends of the rope.", "Each part goes through the other, once each.", "The lock only stops the splice slipping. The long buried tail carries the load.", "Bury about 72 times the thickness of the rope: 36 cm for 5 mm rope. Too long is better than too short.", "Always taper the tail. A sudden step makes a weak point."],
+    ask: ["Which part takes the load?", "The buried tail. The rope squeezes it harder as the pull gets stronger."]},
+  {id: "brummel1", title: "Brummel lock: one end free", use: "The same lock when one end is fixed",
+    notes: ["For when the far end is already spliced, or fixed to something.", "Turn the hole in the tail inside out, then pass the eye through it.", "It finishes exactly the same as the version with both ends free.", "The eye has to fit through the hole, so it must be empty. Put on anything that can’t be opened, such as a ring, before you start."],
+    ask: ["Why pass the eye through the tail?", "The far end of the rope is fixed, so it can’t be passed through."]},
+  {id: "shackle1", title: "Soft shackle: diamond knot", use: "A quick rope shackle in Dyneema",
+    notes: ["One leg is buried inside the other, and the tails stay on top of the knot.", "Make the eye only just big enough for the knot to squeeze through.", "Tighten the knot very hard before you use it. A loose one can slip.", "Leave about 25 mm of tail until it has been loaded, then trim to about 6 mm."]},
+  {id: "shackle2", title: "Soft shackle: button knot", use: "A stronger one, with buried tails",
+    notes: ["All four parts leave the knot on the same side, so the tails can be buried back in the legs.", "Bury each tail at least 10 times the thickness of the rope. 16 times is better.", "Taper the tails before you bury them.", "It takes more rope and more time than the diamond knot version."],
+    ask: ["Why is it stronger?", "The tails help carry the load, because they are buried in the legs."]},
 ];
+const SCENES = {...KNOTS, ...EXTRAS, ...SPLICES};
 const byId = id => document.getElementById(id);
 
 function h(tag, props, ...kids) {
@@ -65,18 +99,24 @@ function player(scene, label) {
 // A still picture of the finished knot
 function thumb(scene) {
   const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, "aria-hidden": "true"}), sc = scene(svg);
-  sc.draw(sc.dur);
-  svg.querySelectorAll("text").forEach(t => { if (t.textContent.includes("Finished")) t.remove(); });
+  sc.draw(sc.still ?? sc.dur);
+  svg.querySelectorAll("text").forEach(t => t.remove());
   return svg;
 }
 
+let cards;
 ROPEWORK.forEach(k => {
-  byId("pick").append(h("a", {href: "#" + k.id}, thumb(KNOTS[k.id]), h("strong", {textContent: k.title}), h("span", {textContent: k.use})));
-  const stages = `In Stage${k.stages.length > 1 ? "s" : ""} ${k.stages.join(", ").replace(/, (\d)$/, " and $1")}`;
-  const notes = h("div", {className: "notes"}, h("p", {className: "stages", textContent: stages}), h("h3", {textContent: "Remember"}), h("ul", {}, ...k.notes.map(s => h("li", {textContent: s}))));
+  if (k.group) {
+    cards = h("div", {className: "pick"});
+    byId("pick").append(h("h2", {textContent: k.group}), cards);
+    byId("knots").append(h("h2", {className: "group", textContent: k.group}));
+  }
+  cards.append(h("a", {href: "#" + k.id}, thumb(SCENES[k.id]), h("strong", {textContent: k.title}), h("span", {textContent: k.use})));
+  const stages = k.stages && `In Stage${k.stages.length > 1 ? "s" : ""} ${k.stages.join(", ").replace(/, (\d)$/, " and $1")}`;
+  const notes = h("div", {className: "notes"}, ...(stages ? [h("p", {className: "stages", textContent: stages})] : []), h("h4", {textContent: "Remember"}), h("ul", {}, ...k.notes.map(s => h("li", {textContent: s}))));
   if (k.ask) notes.append(h("details", {}, h("summary", {textContent: k.ask[0]}), h("p", {textContent: k.ask[1]})));
   notes.append(h("a", {className: "top", href: "#top", textContent: "Back to all knots"}));
-  byId("knots").append(h("section", {className: "knot", id: k.id}, h("h2", {textContent: k.title}), h("div", {className: "row"}, player(KNOTS[k.id], k.title), notes)));
+  byId("knots").append(h("section", {className: "knot", id: k.id}, h("h3", {className: "name", textContent: k.title}), h("div", {className: "row"}, player(SCENES[k.id], k.title), notes)));
 });
 // The sections are built after the page loads, so go to the knot named in the address now
 if (location.hash.length > 1) byId(location.hash.slice(1))?.scrollIntoView();
